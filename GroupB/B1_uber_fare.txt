@@ -1,0 +1,90 @@
+# Assignment B1: Uber Fare Prediction (Linear Regression vs Random Forest)
+# Run: python B1_uber_fare.txt
+
+import os
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import ConfusionMatrixDisplay, mean_squared_error, r2_score
+from sklearn.model_selection import train_test_split
+
+out_dir = "LP3_Output/GroupB" if os.path.isdir("LP3_Output") else ("../../LP3_Output/GroupB" if os.path.isdir("../../LP3_Output") else "lp3_output")
+os.makedirs(out_dir, exist_ok=True)
+
+# 1. Load Dataset with Synthetic Fallback
+try:
+    df = pd.read_csv("uber.csv").dropna()
+    if len(df) > 25000:
+        df = df.sample(25000, random_state=42)
+except FileNotFoundError:
+    np.random.seed(42)
+    n = 1000
+    p_lon = np.random.uniform(-74.01, -73.95, n)
+    p_lat = np.random.uniform(40.70, 40.80, n)
+    d_lon = np.random.uniform(-74.01, -73.95, n)
+    d_lat = np.random.uniform(40.70, 40.80, n)
+    dist = np.sqrt((d_lon - p_lon) ** 2 + (d_lat - p_lat) ** 2)
+    df = pd.DataFrame({
+        "pickup_longitude": p_lon,
+        "pickup_latitude": p_lat,
+        "dropoff_longitude": d_lon,
+        "dropoff_latitude": d_lat,
+        "passenger_count": np.random.randint(1, 6, n),
+        "fare_amount": 2.50 + 150.0 * dist + np.random.normal(0, 1.0, n)
+    })
+
+# 2. Distance Feature Calculation & Filtering
+df["dist"] = np.sqrt(
+    (df["dropoff_longitude"] - df["pickup_longitude"]) ** 2
+    + (df["dropoff_latitude"] - df["pickup_latitude"]) ** 2
+)
+df = df[(df["fare_amount"] > 0) & (df["dist"] > 0) & (df["dist"] < 10)]
+
+X = df[["dist", "passenger_count"]]
+y = df["fare_amount"]
+
+# 3. Train-Test Split (80-20)
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# 4. Train Models
+models = {
+    "Linear Regression": LinearRegression(),
+    "Random Forest": RandomForestRegressor(n_estimators=50, random_state=42),
+}
+
+# 5. Evaluate & Plot Confusion Matrices (Binned: Low vs High Fare)
+threshold = y_test.median()
+y_test_class = (y_test > threshold).astype(int)
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+
+for idx, (name, model) in enumerate(models.items()):
+    model.fit(X_train, y_train)
+    preds = model.predict(X_test)
+
+    rmse = np.sqrt(mean_squared_error(y_test, preds))
+    r2 = r2_score(y_test, preds)
+    print(f"=== {name} ===")
+    print(f"RMSE: {rmse:.4f} | R2 Score: {r2:.4f}\n")
+
+    # Binned classification for manual Confusion Matrix prompt
+    preds_class = (preds > threshold).astype(int)
+    ConfusionMatrixDisplay.from_predictions(
+        y_test_class,
+        preds_class,
+        display_labels=["Low", "High"],
+        ax=axes[idx],
+        cmap="Blues",
+        colorbar=False,
+    )
+    axes[idx].set_title(f"{name} (R2: {r2:.2f})")
+
+plt.tight_layout()
+plt.savefig(f"{out_dir}/B1_uber_fare.png", dpi=150)
+print(f"Saved visualization to {out_dir}/B1_uber_fare.png")
+if os.environ.get("MPLBACKEND") != "Agg":
+    plt.show()

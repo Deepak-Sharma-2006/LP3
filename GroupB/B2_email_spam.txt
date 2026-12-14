@@ -1,0 +1,76 @@
+# Assignment B2: Email Spam Classification (KNN vs SVM)
+# Run: python B2_email_spam.txt
+
+import os
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.metrics import ConfusionMatrixDisplay, accuracy_score
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
+from sklearn.preprocessing import StandardScaler
+
+out_dir = "LP3_Output/GroupB" if os.path.isdir("LP3_Output") else ("../../LP3_Output/GroupB" if os.path.isdir("../../LP3_Output") else "lp3_output")
+os.makedirs(out_dir, exist_ok=True)
+
+# 1. Load Dataset with Synthetic Fallback
+try:
+    df = pd.read_csv("emails.csv").dropna()
+    if len(df) > 1500:
+        df = df.sample(1500, random_state=42)
+except FileNotFoundError:
+    np.random.seed(42)
+    n, w = 1000, 100
+    y_synth = np.random.randint(0, 2, size=n)
+    X_synth = np.random.randint(0, 4, size=(n, w))
+    # Give some predictive signal on first 10 spam keywords
+    X_synth[y_synth == 1, :10] += np.random.randint(2, 6, size=(int(y_synth.sum()), 10))
+    df = pd.DataFrame(X_synth)
+    df["Prediction"] = y_synth
+
+# 2. Extract Features (X) & Target (y)
+X = df.drop(columns=[col for col in ["Email No.", "Prediction"] if col in df.columns])
+y = df["Prediction"]
+
+# 3. Train-Test Split (80-20) & Scaling
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# 4. Train Models (KNN & SVM)
+models = {
+    "K-Nearest Neighbors": KNeighborsClassifier(n_neighbors=5),
+    "Support Vector Machine": SVC(kernel="linear"),
+}
+
+# 5. Output: Accuracy and Confusion Matrix
+fig, axes = plt.subplots(1, 2, figsize=(10, 4))
+
+for idx, (name, model) in enumerate(models.items()):
+    model.fit(X_train, y_train)
+    preds = model.predict(X_test)
+    acc = accuracy_score(y_test, preds)
+
+    print(f"=== {name} ===")
+    print(f"Accuracy: {acc:.4f}\n")
+
+    ConfusionMatrixDisplay.from_predictions(
+        y_test,
+        preds,
+        display_labels=["Not Spam", "Spam"],
+        ax=axes[idx],
+        cmap="Blues",
+        colorbar=False,
+    )
+    axes[idx].set_title(f"{name} (Acc: {acc:.2f})")
+
+plt.tight_layout()
+plt.savefig(f"{out_dir}/B2_email_spam.png", dpi=150)
+print(f"Saved visualization to {out_dir}/B2_email_spam.png")
+if os.environ.get("MPLBACKEND") != "Agg":
+    plt.show()

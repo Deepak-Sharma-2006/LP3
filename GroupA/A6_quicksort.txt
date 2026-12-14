@@ -1,0 +1,65 @@
+// Assignment A6: Quick Sort (Deterministic vs Randomized Lomuto Analysis)
+// Compile: g++ -O2 -static -x c++ A6_quicksort.txt -o A6_quicksort
+// Run:     ./A6_quicksort
+
+#include <iostream>
+#include <vector>
+#include <cstdlib>
+using namespace std;
+
+int detComp = 0, randComp = 0;
+
+// Lomuto Partition: Pivot is at a[r]
+int partition(vector<int>& a, int l, int r, int &comp) {
+    int p = a[r], i = l - 1;
+    for (int j = l; j < r; j++) {
+        comp++;
+        if (a[j] < p) {
+            swap(a[++i], a[j]);
+        }
+    }
+    swap(a[i + 1], a[r]);
+    return i + 1;
+}
+
+// QuickSort Recursive Driver
+void quickSort(vector<int>& a, int l, int r, bool isRand, int &comp) {
+    if (l < r) {
+        if (isRand) {
+            // Swap a randomly selected pivot to the end
+            swap(a[l + rand() % (r - l + 1)], a[r]);
+        }
+        int pi = partition(a, l, r, comp);
+        quickSort(a, l, pi - 1, isRand, comp);
+        quickSort(a, pi + 1, r, isRand, comp);
+    }
+}
+
+int main() {
+    int n;
+    cout << "Enter array size (e.g. 7 for manual vector): ";
+    vector<int> a;
+
+    if (cin >> n && n > 0) {
+        a.resize(n);
+        cout << "Enter " << n << " elements:\n";
+        for (int i = 0; i < n; i++) cin >> a[i];
+    } else {
+        // Default Manual Ground Truth sample: 6 3 9 5 2 8 7
+        cout << "Using default manual vector (6 3 9 5 2 8 7)...\n";
+        a = {6, 3, 9, 5, 2, 8, 7};
+        n = a.size();
+    }
+
+    vector<int> b = a;
+
+    quickSort(a, 0, n - 1, false, detComp); // Deterministic
+    quickSort(b, 0, n - 1, true, randComp);  // Randomized
+
+    cout << "\nSorted Array: ";
+    for (int x : a) cout << x << " ";
+    cout << "\nDeterministic Comparisons: " << detComp;
+    cout << "\nRandomized Comparisons   : " << randComp << "\n";
+
+    return 0;
+}

@@ -1,0 +1,24 @@
+// Assignment C7.4 (Mini Project): Mental Health Consent & Session Hash Smart Contract
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract MentalHealthConsent {
+    mapping(address => mapping(address => bool)) public therapistConsent;
+    mapping(address => bytes32[]) private sessionHashes;
+    event SessionLogged(address indexed patient, address indexed therapist, bytes32 noteHash);
+
+    function setConsent(address therapist, bool granted) external {
+        therapistConsent[msg.sender][therapist] = granted;
+    }
+
+    function logSession(address patient, bytes32 noteHash) external {
+        require(therapistConsent[patient][msg.sender], "Consent required");
+        sessionHashes[patient].push(noteHash);
+        emit SessionLogged(patient, msg.sender, noteHash);
+    }
+
+    function getSessionCount(address patient) external view returns (uint256) {
+        require(msg.sender == patient || therapistConsent[patient][msg.sender], "Unauthorized");
+        return sessionHashes[patient].length;
+    }
+}

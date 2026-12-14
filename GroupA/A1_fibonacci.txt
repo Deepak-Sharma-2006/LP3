@@ -1,0 +1,62 @@
+// Assignment A1: Fibonacci Numbers with Step Counts (Iterative vs Recursive)
+// Compile: g++ -O2 -static -x c++ A1_fibonacci.txt -o A1_fibonacci
+// Run:     ./A1_fibonacci
+
+#include <iostream>
+using namespace std;
+
+// 1. Iterative Fibonacci with Step Counting
+int fibIterative(int n, int &steps) {
+    steps = 0;
+    steps++; // check base condition
+    if (n <= 1) {
+        steps++;
+        return n;
+    }
+    int a = 0, b = 1, c;
+    steps += 2; // initialization of a and b
+    for (int i = 2; i <= n; i++) {
+        steps++;      // loop condition & increment
+        c = a + b;
+        a = b;
+        b = c;
+        steps += 3;   // addition & two assignments
+    }
+    steps++; // final loop exit check
+    steps++; // return statement
+    return c;
+}
+
+// 2. Recursive Fibonacci with Step Counting
+int recSteps = 0;
+
+int fibRecursive(int n) {
+    recSteps++; // function call entry
+    recSteps++; // condition check
+    if (n <= 1) {
+        recSteps++; // base return
+        return n;
+    }
+    recSteps++; // addition + recursive call step
+    return fibRecursive(n - 1) + fibRecursive(n - 2);
+}
+
+int main() {
+    int n = 10;
+    cout << "Enter n (default 10): ";
+    if (!(cin >> n)) n = 10;
+
+    int iterSteps = 0;
+    int iterAns = fibIterative(n, iterSteps);
+    cout << "\n=== Iterative Approach ===";
+    cout << "\nFibonacci(" << n << ") = " << iterAns;
+    cout << "\nExecution Step Count = " << iterSteps << "\n";
+
+    recSteps = 0;
+    int recAns = fibRecursive(n);
+    cout << "\n=== Recursive Approach ===";
+    cout << "\nFibonacci(" << n << ") = " << recAns;
+    cout << "\nExecution Step Count = " << recSteps << "\n";
+
+    return 0;
+}

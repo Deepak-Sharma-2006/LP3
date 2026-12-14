@@ -1,0 +1,35 @@
+// Assignment C7.1 (Mini Project): Decentralized E-Voting Smart Contract
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract EVoting {
+    struct Candidate { string name; uint256 votes; }
+    address public admin = msg.sender;
+    Candidate[] public candidates;
+    mapping(address => bool) public hasVoted;
+    bool public votingOpen = true;
+
+    function addCandidate(string calldata _name) external {
+        require(msg.sender == admin, "Admin only");
+        candidates.push(Candidate(_name, 0));
+    }
+
+    function vote(uint256 id) external {
+        require(votingOpen && !hasVoted[msg.sender] && id < candidates.length, "Invalid vote");
+        hasVoted[msg.sender] = true;
+        candidates[id].votes++;
+    }
+
+    function endVoting() external {
+        require(msg.sender == admin, "Admin only");
+        votingOpen = false;
+    }
+
+    function getWinner() external view returns (string memory winner, uint256 topVotes) {
+        for (uint256 i = 0; i < candidates.length; i++)
+            if (candidates[i].votes > topVotes) {
+                topVotes = candidates[i].votes;
+                winner = candidates[i].name;
+            }
+    }
+}

@@ -1,0 +1,68 @@
+// Assignment A2: Huffman Greedy Encoding
+// Compile: g++ -O2 -static -x c++ A2_huffman.txt -o A2_huffman
+// Run:     ./A2_huffman
+
+#include <iostream>
+#include <queue>
+#include <vector>
+#include <string>
+using namespace std;
+
+// 1. Huffman Tree Node
+struct Node {
+    char ch;
+    int freq;
+    Node *left, *right;
+    Node(char c, int f, Node* l = nullptr, Node* r = nullptr) 
+        : ch(c), freq(f), left(l), right(r) {}
+};
+
+// 2. Min-Heap Comparator
+struct Compare {
+    bool operator()(Node* a, Node* b) { return a->freq > b->freq; }
+};
+
+// 3. Recursive Prefix Code Generator
+void printCodes(Node* root, string code = "") {
+    if (!root) return;
+    if (root->ch != '$') {
+        cout << "  " << root->ch << " : " << code << "\n";
+    }
+    printCodes(root->left, code + "0");
+    printCodes(root->right, code + "1");
+}
+
+int main() {
+    int n;
+    cout << "Enter number of characters (e.g. 4 for A:5 B:1 C:6 D:3): ";
+    priority_queue<Node*, vector<Node*>, Compare> pq;
+
+    if (cin >> n && n > 0) {
+        cout << "Enter character and frequency pairs (e.g. A 5):\n";
+        for (int i = 0; i < n; i++) {
+            char ch;
+            int freq;
+            cin >> ch >> freq;
+            pq.push(new Node(ch, freq));
+        }
+    } else {
+        // Default Manual Ground Truth: A:5, B:1, C:6, D:3
+        cout << "Using default manual sample (A:5, B:1, C:6, D:3)...\n";
+        pq.push(new Node('A', 5));
+        pq.push(new Node('B', 1));
+        pq.push(new Node('C', 6));
+        pq.push(new Node('D', 3));
+    }
+
+    // 4. Build Huffman Tree Greedily
+    while (pq.size() > 1) {
+        Node* left = pq.top(); pq.pop();
+        Node* right = pq.top(); pq.pop();
+        pq.push(new Node('$', left->freq + right->freq, left, right));
+    }
+
+    // 5. Output Prefix Codes
+    cout << "\nHuffman Prefix Codes:\n";
+    printCodes(pq.top());
+    return 0;
+}

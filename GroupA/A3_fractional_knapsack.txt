@@ -1,0 +1,58 @@
+// Assignment A3: Fractional Knapsack using Greedy Algorithm
+// Compile: g++ -O2 -static -x c++ A3_fractional_knapsack.txt -o A3_fractional_knapsack
+// Run:     ./A3_fractional_knapsack
+
+#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct Item {
+    double value, weight;
+};
+
+// Greedy choice: Compare value/weight ratio descending
+bool compare(Item a, Item b) {
+    return (a.value / a.weight) > (b.value / b.weight);
+}
+
+double fractionalKnapsack(double capacity, vector<Item>& items) {
+    sort(items.begin(), items.end(), compare);
+
+    double totalValue = 0.0;
+    for (const auto& item : items) {
+        if (capacity >= item.weight) {
+            capacity -= item.weight;
+            totalValue += item.value;
+        } else {
+            // Take fractional piece to saturate capacity
+            totalValue += item.value * (capacity / item.weight);
+            break; 
+        }
+    }
+    return totalValue;
+}
+
+int main() {
+    int n;
+    double capacity;
+    cout << "Enter number of items and capacity (e.g. 3 50): ";
+
+    vector<Item> items;
+    if (cin >> n >> capacity && n > 0) {
+        items.resize(n);
+        cout << "Enter value and weight for each item:\n";
+        for (int i = 0; i < n; i++) {
+            cin >> items[i].value >> items[i].weight;
+        }
+    } else {
+        // Default Manual Ground Truth: W=50, (60,10), (100,20), (120,30)
+        cout << "Using default manual sample (W=50, items: 60:10, 100:20, 120:30)...\n";
+        capacity = 50.0;
+        items = {{60.0, 10.0}, {100.0, 20.0}, {120.0, 30.0}};
+    }
+
+    double maxVal = fractionalKnapsack(capacity, items);
+    cout << "\nMaximum value in Knapsack = " << maxVal << "\n";
+    return 0;
+}

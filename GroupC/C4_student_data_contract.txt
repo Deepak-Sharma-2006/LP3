@@ -1,0 +1,25 @@
+// Assignment C4: Student Data Smart Contract (Struct, Array, Fallback + Gas Observation)
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract StudentData {
+    struct Student {
+        uint256 rollNo;
+        string name;
+        uint256 marks;
+    }
+
+    Student[] public students;
+    event FallbackCalled(address sender, uint256 amount);
+
+    function addStudent(uint256 _rollNo, string calldata _name, uint256 _marks) external {
+        students.push(Student(_rollNo, _name, _marks));
+    }
+
+    function getStudentCount() external view returns (uint256) {
+        return students.length;
+    }
+
+    receive() external payable { emit FallbackCalled(msg.sender, msg.value); }
+    fallback() external payable { emit FallbackCalled(msg.sender, msg.value); }
+}

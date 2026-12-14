@@ -1,0 +1,34 @@
+// Assignment C7.2 (Mini Project): Transparent & Genuine Charity Smart Contract
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract TransparentCharity {
+    struct Campaign { address payable ngo; string title; uint256 raised; bool verified; }
+    address public auditor = msg.sender;
+    Campaign[] public campaigns;
+    event Donated(uint256 indexed id, address donor, uint256 amount);
+
+    function createCampaign(address payable _ngo, string calldata _title) external {
+        campaigns.push(Campaign(_ngo, _title, 0, false));
+    }
+
+    function verifyCampaign(uint256 id) external {
+        require(msg.sender == auditor, "Auditor only");
+        campaigns[id].verified = true;
+    }
+
+    function donate(uint256 id) external payable {
+        require(campaigns[id].verified && msg.value > 0, "Unverified or zero");
+        campaigns[id].raised += msg.value;
+        emit Donated(id, msg.sender, msg.value);
+    }
+
+    function withdraw(uint256 id) external {
+        Campaign storage c = campaigns[id];
+        require(msg.sender == c.ngo && c.raised > 0, "Unauthorized or empty");
+        uint256 amt = c.raised;
+        c.raised = 0;
+        (bool ok, ) = c.ngo.call{value: amt}("");
+        require(ok, "Transfer failed");
+    }
+}

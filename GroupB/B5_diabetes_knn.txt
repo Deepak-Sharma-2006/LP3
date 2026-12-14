@@ -1,0 +1,82 @@
+# Assignment B5: Diabetes Classification using K-Nearest Neighbors
+# Run: python B5_diabetes_knn.txt
+
+import os
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.metrics import (
+    ConfusionMatrixDisplay,
+    accuracy_score,
+    precision_score,
+    recall_score,
+)
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.preprocessing import StandardScaler
+
+out_dir = "LP3_Output/GroupB" if os.path.isdir("LP3_Output") else ("../../LP3_Output/GroupB" if os.path.isdir("../../LP3_Output") else "lp3_output")
+os.makedirs(out_dir, exist_ok=True)
+
+# 1. Load Dataset with Synthetic Fallback
+try:
+    df = pd.read_csv("diabetes.csv").dropna()
+except FileNotFoundError:
+    np.random.seed(42)
+    cols = [
+        "Pregnancies", "Glucose", "BloodPressure", "SkinThickness", "Insulin",
+        "BMI", "DiabetesPedigreeFunction", "Age", "Outcome"
+    ]
+    df = pd.DataFrame(np.random.rand(500, 8) * 100, columns=cols[:-1])
+    # realistic outcome probability driven by Glucose and BMI
+    prob = 1.0 / (1.0 + np.exp(-(-3.0 + 0.04 * df["Glucose"] + 0.03 * df["BMI"])))
+    df["Outcome"] = (np.random.rand(500) < prob).astype(int)
+
+# 2. Impute Invalid Zero Placeholders with Medians
+zero_cols = ["Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI"]
+for col in zero_cols:
+    if col in df.columns:
+        median_val = df[df[col] != 0][col].median()
+        df[col] = df[col].replace(0, median_val)
+
+# 3. Features, Target, Split (80-20) & Scaling
+X = df.drop(columns=["Outcome"])
+y = df["Outcome"]
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# 4. Train KNN Model
+knn = KNeighborsClassifier(n_neighbors=5)
+knn.fit(X_train, y_train)
+y_pred = knn.predict(X_test)
+
+# 5. Compute Metrics
+acc = accuracy_score(y_test, y_pred)
+prec = precision_score(y_test, y_pred)
+rec = recall_score(y_test, y_pred)
+
+print("=== Diabetes KNN Classification ===")
+print(f"Accuracy  : {acc:.4f}")
+print(f"Error Rate: {1 - acc:.4f}")
+print(f"Precision : {prec:.4f}")
+print(f"Recall    : {rec:.4f}\n")
+
+# 6. Visualize Confusion Matrix
+ConfusionMatrixDisplay.from_predictions(
+    y_test,
+    y_pred,
+    display_labels=["No Diabetes", "Diabetes"],
+    cmap="Blues",
+    colorbar=False,
+)
+plt.title(f"Confusion Matrix (Accuracy: {acc:.2f})")
+plt.tight_layout()
+plt.savefig(f"{out_dir}/B5_diabetes_knn.png", dpi=150)
+print(f"Saved visualization to {out_dir}/B5_diabetes_knn.png")
+if os.environ.get("MPLBACKEND") != "Agg":
+    plt.show()

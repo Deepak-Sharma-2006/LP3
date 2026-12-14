@@ -1,0 +1,26 @@
+# Assignment C6: Business Network (cards-trading-network) Simulation
+# Note: Hyperledger Composer (composer-playground) was archived in 2019 (Node 8/Docker).
+# This minimal script models the exact Composer Asset, Participant, Transaction & Event.
+# Run: python C6_hyperledger_business_network.txt
+
+import hashlib
+
+traders = {"T1": "Alice", "T2": "Bob"}
+cards = {"CARD1": {"name": "Cricket Pro", "type": "CRICKET", "owner": "T1"}}
+ledger = []
+
+def trade_card(card_id, new_owner):
+    assert card_id in cards and new_owner in traders, "Invalid card or trader"
+    old_owner = cards[card_id]["owner"]
+    cards[card_id]["owner"] = new_owner
+    prev = ledger[-1]["hash"] if ledger else "0" * 16
+    tx = f"{prev}|{card_id}:{old_owner}->{new_owner}"
+    block_hash = hashlib.sha256(tx.encode()).hexdigest()[:16]
+    ledger.append({"tx": tx, "hash": block_hash})
+    print(f"Event[TradeNotification]: {card_id} transferred {traders[old_owner]} -> {traders[new_owner]} | Hash={block_hash}")
+
+print("=== Hyperledger Business Network (cards-trading-network) ===")
+print("Initial State:", cards)
+trade_card("CARD1", "T2")
+print("Updated State:", cards)
+print("Ledger Blocks:", len(ledger))

@@ -1,0 +1,44 @@
+# Assignment B4: Gradient Descent Optimization
+# Run: python B4_gradient_descent.txt
+
+import os
+import matplotlib.pyplot as plt
+import numpy as np
+
+out_dir = "LP3_Output/GroupB" if os.path.isdir("LP3_Output") else ("../../LP3_Output/GroupB" if os.path.isdir("../../LP3_Output") else "lp3_output")
+os.makedirs(out_dir, exist_ok=True)
+
+# 1. Function f(x) = (x + 3)^2 and its derivative f'(x) = 2*(x + 3)
+f = lambda x: (x + 3) ** 2
+df = lambda x: 2 * (x + 3)
+
+# 2. Gradient Descent Optimization
+x = 2.0   # Starting coordinate
+lr = 0.1  # Learning rate (eta)
+history = [x]
+
+for step in range(50):
+    x = x - lr * df(x)
+    history.append(x)
+
+print("=== Gradient Descent Optimization ===")
+print(f"Objective Function: f(x) = (x + 3)^2")
+print(f"Starting Point    : x0 = 2.0, Learning Rate = {lr}")
+print(f"Local Minimum at  : x = {x:.4f}, f(x) = {f(x):.4f}\n")
+
+# 3. Plotting Optimization Trajectory
+curve_x = np.linspace(-6, 3, 100)
+plt.figure(figsize=(7, 4))
+plt.plot(curve_x, f(curve_x), "b-", label="f(x) = (x + 3)^2")
+plt.plot(history, [f(i) for i in history], "ro-", markersize=4, label="Descent Steps")
+plt.title(f"Gradient Descent (Converged x = {x:.4f})")
+plt.xlabel("x")
+plt.ylabel("f(x)")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+
+plt.savefig(f"{out_dir}/B4_gradient_descent.png", dpi=150)
+print(f"Saved visualization to {out_dir}/B4_gradient_descent.png")
+if os.environ.get("MPLBACKEND") != "Agg":
+    plt.show()

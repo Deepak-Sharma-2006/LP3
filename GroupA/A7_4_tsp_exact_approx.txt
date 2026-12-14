@@ -1,0 +1,105 @@
+// Assignment A7.4 (Mini Project): Travelling Salesperson Problem (Exact Held-Karp DP vs Nearest Neighbor)
+// Compile: g++ -O2 -static -x c++ A7_4_tsp_exact_approx.txt -o A7_4_tsp_exact_approx
+// Run:     ./A7_4_tsp_exact_approx
+
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <iomanip>
+using namespace std;
+
+const int INF = 1e9;
+
+// 1. Exact TSP via Held-Karp Bitmask DP: O(n^2 * 2^n)
+int exactTSP(const vector<vector<int>>& dist, vector<int>& path) {
+    int n = dist.size(), FULL = (1 << n) - 1;
+    vector<vector<int>> dp(1 << n, vector<int>(n, INF)), parent(1 << n, vector<int>(n, -1));
+    dp[1][0] = 0;
+
+    for (int mask = 1; mask <= FULL; mask++) {
+        for (int u = 0; u < n; u++) {
+            if (!(mask & (1 << u)) || dp[mask][u] >= INF) continue;
+            for (int v = 0; v < n; v++) {
+                if (mask & (1 << v)) continue;
+                int nm = mask | (1 << v);
+                if (dp[mask][u] + dist[u][v] < dp[nm][v]) {
+                    dp[nm][v] = dp[mask][u] + dist[u][v];
+                    parent[nm][v] = u;
+                }
+            }
+        }
+    }
+
+    int bestCost = INF, last = -1;
+    for (int u = 1; u < n; u++) {
+        if (dp[FULL][u] + dist[u][0] < bestCost) {
+            bestCost = dp[FULL][u] + dist[u][0];
+            last = u;
+        }
+    }
+
+    path.clear();
+    for (int mask = FULL, cur = last; cur != -1; ) {
+        path.push_back(cur);
+        int prev = parent[mask][cur];
+        mask ^= (1 << cur);
+        cur = prev;
+    }
+    reverse(path.begin(), path.end());
+    path.push_back(0);
+    return bestCost;
+}
+
+// 2. Approximation TSP via Nearest Neighbor Greedy: O(n^2)
+int approxTSP(const vector<vector<int>>& dist, vector<int>& path) {
+    int n = dist.size(), cur = 0, cost = 0;
+    vector<bool> vis(n, false);
+    vis[0] = true;
+    path = {0};
+
+    for (int step = 1; step < n; step++) {
+        int nxt = -1;
+        for (int v = 0; v < n; v++)
+            if (!vis[v] && (nxt == -1 || dist[cur][v] < dist[cur][nxt])) nxt = v;
+        vis[nxt] = true;
+        cost += dist[cur][nxt];
+        cur = nxt;
+        path.push_back(cur);
+    }
+    cost += dist[cur][0];
+    path.push_back(0);
+    return cost;
+}
+
+int main() {
+    int n;
+    cout << "Enter number of cities N (default 5): ";
+    vector<vector<int>> dist;
+    if (cin >> n && n > 1) {
+        dist.assign(n, vector<int>(n));
+        cout << "Enter " << n << "x" << n << " distance matrix:\n";
+        for (int i = 0; i < n; i++)
+            for (int j = 0; j < n; j++) cin >> dist[i][j];
+    } else {
+        cout << "Using default 5-city symmetric matrix...\n";
+        dist = {
+            {0, 2, 9, 10, 7},
+            {2, 0, 6, 4, 3},
+            {9, 6, 0, 8, 5},
+            {10, 4, 8, 0, 6},
+            {7, 3, 5, 6, 0}
+        };
+    }
+
+    vector<int> exactPath, approxPath;
+    int exactCost = exactTSP(dist, exactPath);
+    int approxCost = approxTSP(dist, approxPath);
+
+    cout << "\n=== TSP: Exact (Held-Karp DP) vs Approximation (Nearest Neighbor) ===\nExact Tour  : ";
+    for (int x : exactPath) cout << x << " ";
+    cout << "| Cost = " << exactCost << "\nApprox Tour : ";
+    for (int x : approxPath) cout << x << " ";
+    cout << "| Cost = " << approxCost;
+    cout << fixed << setprecision(2) << "\nApprox Ratio: " << (double)approxCost / exactCost << "x\n";
+    return 0;
+}

@@ -1,0 +1,71 @@
+// Assignment A7.1 (Mini Project): Matrix Multiplication (Sequential vs Multithreaded)
+// Compile: g++ -O2 -static -pthread -x c++ A7_1_multithreaded_matmul.txt -o A7_1_multithreaded_matmul
+// Run:     ./A7_1_multithreaded_matmul
+
+#include <iostream>
+#include <vector>
+#include <thread>
+#include <functional>
+#include <chrono>
+#include <iomanip>
+using namespace std;
+
+using Mat = vector<vector<int>>;
+
+void multiplyCell(const Mat& A, const Mat& B, Mat& C, int r, int c, int n) {
+    int sum = 0;
+    for (int k = 0; k < n; k++) sum += A[r][k] * B[k][c];
+    C[r][c] = sum;
+}
+
+void multiplyRow(const Mat& A, const Mat& B, Mat& C, int r, int n) {
+    for (int c = 0; c < n; c++) multiplyCell(A, B, C, r, c, n);
+}
+
+int main() {
+    int n = 40;
+    cout << "Enter matrix dimension N (default 40): ";
+    if (!(cin >> n) || n <= 0) n = 40;
+
+    Mat A(n, vector<int>(n)), B(n, vector<int>(n));
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < n; j++) {
+            A[i][j] = (i + j) % 10 + 1;
+            B[i][j] = (i * 2 + j) % 10 + 1;
+        }
+
+    Mat C_seq(n, vector<int>(n)), C_row(n, vector<int>(n)), C_cell(n, vector<int>(n));
+
+    // 1. Sequential Matrix Multiplication
+    auto t0 = chrono::high_resolution_clock::now();
+    for (int r = 0; r < n; r++) multiplyRow(A, B, C_seq, r, n);
+    auto t1 = chrono::high_resolution_clock::now();
+
+    // 2. Multithreaded: 1 Thread per Row
+    auto t2 = chrono::high_resolution_clock::now();
+    vector<thread> rowThreads;
+    for (int r = 0; r < n; r++) rowThreads.emplace_back(multiplyRow, cref(A), cref(B), ref(C_row), r, n);
+    for (auto& th : rowThreads) th.join();
+    auto t3 = chrono::high_resolution_clock::now();
+
+    // 3. Multithreaded: 1 Thread per Cell
+    auto t4 = chrono::high_resolution_clock::now();
+    vector<thread> cellThreads;
+    cellThreads.reserve(n * n);
+    for (int r = 0; r < n; r++)
+        for (int c = 0; c < n; c++)
+            cellThreads.emplace_back(multiplyCell, cref(A), cref(B), ref(C_cell), r, c, n);
+    for (auto& th : cellThreads) th.join();
+    auto t5 = chrono::high_resolution_clock::now();
+
+    auto ms = [](auto a, auto b) { return chrono::duration<double, milli>(b - a).count(); };
+    bool ok = (C_seq == C_row) && (C_seq == C_cell);
+
+    cout << fixed << setprecision(3);
+    cout << "\n=== Multithreaded Matrix Multiplication (N = " << n << "x" << n << ") ===";
+    cout << "\nSequential Time          : " << ms(t0, t1) << " ms";
+    cout << "\n1 Thread / Row  (" << n << " th)  : " << ms(t2, t3) << " ms";
+    cout << "\n1 Thread / Cell (" << n * n << " th): " << ms(t4, t5) << " ms";
+    cout << "\nResult Verification      : " << (ok ? "PASS (All outputs identical)" : "FAIL") << "\n";
+    return 0;
+}

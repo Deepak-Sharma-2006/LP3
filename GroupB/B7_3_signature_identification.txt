@@ -1,0 +1,77 @@
+# Assignment B7.3 (Mini Project): Student Signature Identification (Computer Vision + SVM)
+# Run: python B7_3_signature_identification.txt
+
+import os
+import cv2
+import matplotlib.pyplot as plt
+import numpy as np
+from sklearn.metrics import ConfusionMatrixDisplay, accuracy_score, classification_report
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+out_dir = "LP3_Output/GroupB" if os.path.isdir("LP3_Output") else ("../../LP3_Output/GroupB" if os.path.isdir("../../LP3_Output") else "lp3_output")
+os.makedirs(out_dir, exist_ok=True)
+
+# 1. Load Student Signatures Folder ("signatures/<student>/*.png") or Generate Synthetic Dataset
+images, labels, names = [], [], []
+if os.path.isdir("signatures"):
+    for label_id, student in enumerate(sorted(os.listdir("signatures"))):
+        s_dir = os.path.join("signatures", student)
+        if not os.path.isdir(s_dir):
+            continue
+        names.append(student)
+        for fname in sorted(os.listdir(s_dir)):
+            img = cv2.imread(os.path.join(s_dir, fname), cv2.IMREAD_GRAYSCALE)
+            if img is not None:
+                images.append(cv2.resize(img, (64, 32)))
+                labels.append(label_id)
+else:
+    rng = np.random.default_rng(42)
+    names = [f"Student_{i+1}" for i in range(6)]
+    for sid in range(6):
+        base_pts = np.column_stack([np.linspace(12, 116, 8), 32 + 18 * np.sin(np.linspace(0, (sid + 1.5) * np.pi, 8) + sid)])
+        for _ in range(15):
+            canvas = np.full((64, 128), 255, dtype=np.uint8)
+            pts = (base_pts + rng.normal(0, 2.2, base_pts.shape)).astype(np.int32)
+            cv2.polylines(canvas, [pts], False, 0, 2)
+            cv2.ellipse(canvas, (30 + sid * 14, 32), (10 + sid * 2, 12), sid * 25, 0, 270, 0, 2)
+            images.append(cv2.resize(canvas, (64, 32)))
+            labels.append(sid)
+
+X = np.array([255 - img.flatten() for img in images], dtype=np.float32) / 255.0
+y = np.array(labels)
+
+# 2. Split (80-20 Stratified), Scale & Train Linear SVM
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+clf = SVC(kernel="linear", random_state=42)
+clf.fit(X_train, y_train)
+preds = clf.predict(X_test)
+acc = accuracy_score(y_test, preds)
+
+print("=== College Student Signature Identification ===")
+print(f"Dataset Size: {len(images)} samples across {len(names)} students")
+print(f"Accuracy    : {acc:.4f}\n")
+print(classification_report(y_test, preds, target_names=names))
+
+# 3. Visualize Sample Signatures & Confusion Matrix
+fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+sample_grid = np.vstack([images[i * (len(images) // len(names))] for i in range(len(names))])
+axes[0].imshow(sample_grid, cmap="gray")
+axes[0].set_title("Sample Student Signatures (1 per Student)")
+axes[0].axis("off")
+
+ConfusionMatrixDisplay.from_predictions(
+    y_test, preds, display_labels=names, ax=axes[1], cmap="Blues", colorbar=False, xticks_rotation=30
+)
+axes[1].set_title(f"Signature ID Confusion Matrix (Acc: {acc:.2f})")
+
+plt.tight_layout()
+plt.savefig(f"{out_dir}/B7_3_signature_identification.png", dpi=150)
+print(f"Saved visualization to {out_dir}/B7_3_signature_identification.png")
+if os.environ.get("MPLBACKEND") != "Agg":
+    plt.show()

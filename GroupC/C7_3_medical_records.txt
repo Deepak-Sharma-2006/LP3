@@ -1,0 +1,23 @@
+// Assignment C7.3 (Mini Project): Health & Medical Records (EHR) Smart Contract
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract MedicalRecords {
+    struct Record { string ipfsCid; address addedBy; }
+    mapping(address => Record[]) private records;
+    mapping(address => mapping(address => bool)) public doctorAccess;
+
+    function setAccess(address doctor, bool allowed) external {
+        doctorAccess[msg.sender][doctor] = allowed;
+    }
+
+    function addRecord(address patient, string calldata ipfsCid) external {
+        require(msg.sender == patient || doctorAccess[patient][msg.sender], "Access denied");
+        records[patient].push(Record(ipfsCid, msg.sender));
+    }
+
+    function getRecords(address patient) external view returns (Record[] memory) {
+        require(msg.sender == patient || doctorAccess[patient][msg.sender], "Access denied");
+        return records[patient];
+    }
+}

@@ -1,0 +1,66 @@
+// Assignment A5: 8-Queens Problem with First Queen Placed (Backtracking)
+// Compile: g++ -O2 -static -x c++ A5_eight_queens.txt -o A5_eight_queens
+// Run:     ./A5_eight_queens
+
+#include <iostream>
+#include <vector>
+using namespace std;
+
+const int N = 8;
+int board[N][N];
+
+// Fast O(1) safety lookup arrays
+bool rowTaken[N], diag1[2 * N], diag2[2 * N];
+
+void printBoard() {
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
+            cout << (board[i][j] ? "Q " : ". ");
+        }
+        cout << "\n";
+    }
+}
+
+bool solve(int col) {
+    if (col >= N) return true;
+
+    // If a queen is already locked in this column, advance
+    for (int r = 0; r < N; r++) {
+        if (board[r][col] == 1) return solve(col + 1);
+    }
+
+    for (int r = 0; r < N; r++) {
+        if (!rowTaken[r] && !diag1[r - col + N] && !diag2[r + col]) {
+            board[r][col] = 1;
+            rowTaken[r] = diag1[r - col + N] = diag2[r + col] = true;
+
+            if (solve(col + 1)) return true;
+
+            // Backtrack
+            board[r][col] = 0;
+            rowTaken[r] = diag1[r - col + N] = diag2[r + col] = false;
+        }
+    }
+    return false;
+}
+
+int main() {
+    int r = 0, c = 0;
+    cout << "Enter row and column for first Queen (0 to 7, default 0 0): ";
+    if (!(cin >> r >> c)) {
+        r = 0; c = 0;
+    }
+
+    // Place and lock the first queen
+    board[r][c] = 1;
+    rowTaken[r] = diag1[r - c + N] = diag2[r + c] = true;
+
+    if (solve(0)) {
+        cout << "\nFinal 8-Queens Matrix:\n";
+        printBoard();
+    } else {
+        cout << "\nNo solution exists for this initial placement.\n";
+    }
+
+    return 0;
+}

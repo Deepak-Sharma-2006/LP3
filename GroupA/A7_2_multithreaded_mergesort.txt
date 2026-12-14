@@ -1,0 +1,77 @@
+// Assignment A7.2 (Mini Project): Merge Sort (Sequential vs Multithreaded + Case Analysis)
+// Compile: g++ -O2 -static -pthread -x c++ A7_2_multithreaded_mergesort.txt -o A7_2_multithreaded_mergesort
+// Run:     ./A7_2_multithreaded_mergesort
+
+#include <iostream>
+#include <vector>
+#include <thread>
+#include <functional>
+#include <chrono>
+#include <algorithm>
+#include <iomanip>
+#include <random>
+using namespace std;
+
+void mergeVec(vector<int>& a, int l, int m, int r) {
+    vector<int> L(a.begin() + l, a.begin() + m + 1);
+    vector<int> R(a.begin() + m + 1, a.begin() + r + 1);
+    size_t i = 0, j = 0;
+    int k = l;
+    while (i < L.size() && j < R.size()) a[k++] = (L[i] <= R[j]) ? L[i++] : R[j++];
+    while (i < L.size()) a[k++] = L[i++];
+    while (j < R.size()) a[k++] = R[j++];
+}
+
+void mergeSortSeq(vector<int>& a, int l, int r) {
+    if (l >= r) return;
+    int m = l + (r - l) / 2;
+    mergeSortSeq(a, l, m);
+    mergeSortSeq(a, m + 1, r);
+    mergeVec(a, l, m, r);
+}
+
+void mergeSortMT(vector<int>& a, int l, int r, int depth = 0) {
+    if (l >= r) return;
+    int m = l + (r - l) / 2;
+    if (depth < 3) { // Max 2^3 = 8 parallel threads
+        thread leftTh(mergeSortMT, ref(a), l, m, depth + 1);
+        mergeSortMT(a, m + 1, r, depth + 1);
+        leftTh.join();
+    } else {
+        mergeSortSeq(a, l, m);
+        mergeSortSeq(a, m + 1, r);
+    }
+    mergeVec(a, l, m, r);
+}
+
+void benchmarkCase(const string& label, const vector<int>& base) {
+    vector<int> a = base, b = base;
+    auto t0 = chrono::high_resolution_clock::now();
+    mergeSortSeq(a, 0, (int)a.size() - 1);
+    auto t1 = chrono::high_resolution_clock::now();
+
+    auto t2 = chrono::high_resolution_clock::now();
+    mergeSortMT(b, 0, (int)b.size() - 1);
+    auto t3 = chrono::high_resolution_clock::now();
+
+    double msSeq = chrono::duration<double, milli>(t1 - t0).count();
+    double msMT  = chrono::duration<double, milli>(t3 - t2).count();
+    bool ok = is_sorted(a.begin(), a.end()) && (a == b);
+    cout << label << " | Seq: " << msSeq << " ms | MT: " << msMT << " ms | " << (ok ? "PASS" : "FAIL") << "\n";
+}
+
+int main() {
+    int n = 100000;
+    cout << "Enter array size N (default 100000): ";
+    if (!(cin >> n) || n <= 0) n = 100000;
+
+    vector<int> best(n), worst(n), avg(n);
+    for (int i = 0; i < n; i++) { best[i] = i; worst[i] = n - i; avg[i] = i; }
+    shuffle(avg.begin(), avg.end(), mt19937(42));
+
+    cout << fixed << setprecision(3) << "\n=== Merge Sort Performance (N = " << n << ") ===\n";
+    benchmarkCase("Best Case  (Sorted) ", best);
+    benchmarkCase("Avg Case   (Random) ", avg);
+    benchmarkCase("Worst Case (Reverse)", worst);
+    return 0;
+}
